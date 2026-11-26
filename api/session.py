@@ -54,7 +54,7 @@ class ApiSession(requests.Session):
         self,
         base_url: str = DEFAULT_BASE_URL,
         *,
-        alias: str = "main",
+        alias: str = "admin",
         username: str | None = None,
         password: str | None = None,
         auto_login: bool = True,

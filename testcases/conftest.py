@@ -19,6 +19,7 @@ from api.session import (
 )
 from keywords.auth_kw import DEFAULT_PASSWORD
 
+print(f"加载 testcases conftest.py")
 
 @pytest.fixture(scope="session")
 def sessions() -> SessionManager:

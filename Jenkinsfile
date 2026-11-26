@@ -37,7 +37,7 @@ pipeline {
                 echo '清理旧工作空间'
                 deleteDir()
                 sh '''
-                    rm -rf allure-results/* reports/*
+                    rm -rf reports/junit/* reports/allure-results/* 
                 '''
             }
         }
@@ -93,12 +93,11 @@ pipeline {
         stage('Prepare Allure History') {
             steps {
                 script {
-                    if (fileExists('allure-report/history')) {
+                    if (fileExists('reports/allure-report/history')) {
                         sh '''
-                            mkdir -p allure-results/history
-
-                            cp -r allure-report/history/* \
-                                allure-results/history/
+                            mkdir -p reports/allure-results/history
+                            cp -r reports/allure-report/history/* \
+                                reports/allure-results/history/
                         '''
                     }
                 }
@@ -112,8 +111,8 @@ pipeline {
                         if (params.TEST_SCOPE == 'smoke') {
                             testCommand += ' -m smoke'
                         }
-                        testCommand += ' --junitxml=reports/junit.xml'
-                        testCommand += ' --alluredir=allure-results'
+                        testCommand += ' --junitxml=reports/junit/junit.xml'
+                        testCommand += ' --alluredir=reports/allure-results'
                         sh testCommand
                     }
                 }
@@ -138,12 +137,12 @@ pipeline {
                 echo "最终构建状态：${currentBuild.currentResult}"
                 echo "构建耗时：${currentBuild.duration} ms"
 
-                junit 'reports/junit.xml'
-                archiveArtifacts artifacts: 'allure-results/**,reports/**',
+                junit 'reports/junit/junit.xml'
+                archiveArtifacts artifacts: 'reports/allure-results/**,reports/junit/**',
                     allowEmptyArchive: true
             }
             allure(
-                results: [[path: 'allure-results']]
+                results: [[path: 'reports/allure-results']]
             )
         }
     }
