@@ -174,4 +174,4 @@ def test_temp_switch(make_user, sessions):
 
 
 # 更新日志
-2026年11月30日18:56:16 研究webhook
+2026年11月30日18:56:16 研究webhook2
