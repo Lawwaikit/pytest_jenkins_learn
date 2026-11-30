@@ -37,6 +37,7 @@ class TestWallet:
     @allure.title("充值更新余额并写入流水")
     def test_deposit_updates_balance_and_writes_transaction(self):
         """充值更新余额并写入流水。"""
+        print("代码变更一下")
         response = WalletAPI().deposit(
             body={"amount_cents": 12500, "remark": "test deposit"}
         )
