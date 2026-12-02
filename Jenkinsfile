@@ -24,6 +24,11 @@ pipeline {
             choices: ['all', 'smoke'],
             description: '选择测试范围'
         )
+        text(
+            name: 'BRANCH_NAME',
+            defaultValue: 'trade_main',
+            description: '测试分支'
+        )
     }
 
     stages {
@@ -32,9 +37,8 @@ pipeline {
                 echo '清理旧工作空间'
                 deleteDir()
                 sh '''
-                    rm -rf allure-results/* reports/*
+                    rm -rf reports/junit/* reports/allure-results/* 
                 '''
-                
             }
         }
         stage('查看构建信息'){
@@ -65,10 +69,11 @@ pipeline {
             steps {
                 checkout([
                     $class: 'GitSCM',
-                    branches: [[name: 'main']], // 也可以是具体的 tag 或 SHA
+                    branches: [[name: params.BRANCH_NAME]], // 也可以是具体的 tag 或 SHA
                     userRemoteConfigs: [[
                         url: env.GIT_URL,
-                    ]]
+                    ]],
+                    extensions: [[$class: 'CleanBeforeCheckout']]  // 关键：拉取前清理
                 ])
                 script{
                     echo env.GIT_BRANCH
@@ -88,12 +93,11 @@ pipeline {
         stage('Prepare Allure History') {
             steps {
                 script {
-                    if (fileExists('allure-report/history')) {
+                    if (fileExists('reports/allure-report/history')) {
                         sh '''
-                            mkdir -p allure-results/history
-
-                            cp -r allure-report/history/* \
-                                allure-results/history/
+                            mkdir -p reports/allure-results/history
+                            cp -r reports/allure-report/history/* \
+                                reports/allure-results/history/
                         '''
                     }
                 }
@@ -103,15 +107,20 @@ pipeline {
             steps {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                     script {
-                        def testCommand = 'pytest -v '
+                        def testCommand = 'pytest -v --tb=no '
                         if (params.TEST_SCOPE == 'smoke') {
                             testCommand += ' -m smoke'
                         }
-                        testCommand += ' --junitxml=reports/junit.xml'
-                        testCommand += ' --alluredir=allure-results'
+                        testCommand += ' --junitxml=reports/junit/junit.xml'
+                        testCommand += ' --alluredir=reports/allure-results'
                         sh testCommand
                     }
                 }
+            }
+        }
+        stage('后续stage') {
+            steps {
+                echo "后续步骤"
             }
         }
     }
@@ -128,12 +137,12 @@ pipeline {
                 echo "最终构建状态：${currentBuild.currentResult}"
                 echo "构建耗时：${currentBuild.duration} ms"
 
-                junit 'reports/junit.xml'
-                archiveArtifacts artifacts: 'allure-results/**,reports/**',
+                junit 'reports/junit/junit.xml'
+                archiveArtifacts artifacts: 'reports/allure-results/**,reports/junit/**',
                     allowEmptyArchive: true
             }
             allure(
-                results: [[path: 'allure-results']]
+                results: [[path: 'reports/allure-results']]
             )
         }
     }

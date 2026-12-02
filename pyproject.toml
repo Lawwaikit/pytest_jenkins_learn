@@ -1,5 +1,5 @@
 [project]
-name = "py_ci_demo"
+name = "pytest_jenkins_learn"
 version = "0.1.0"
 dependencies = ["pytest", "pytest-cov", "flake8"]
 
