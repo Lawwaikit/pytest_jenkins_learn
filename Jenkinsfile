@@ -1,6 +1,159 @@
+// =============================
+// 1. 公共函数
+// =============================
+def cleanWorkspace() {
+    echo '清理旧工作空间'
+    // jenkins agent
+    cleanWs()
+
+    // // docker agent
+    // sh 'rm -rf ${WORKSPACE}/* ${WORKSPACE}/.[!.]* ${WORKSPACE}/..?* || true'
+}
+
+def printBuildInfo(){
+    echo "项目名称：${env.PROJECT_NAME}"
+    echo "Job 名称: ${env.JOB_NAME}"
+    echo "构建 ID: ${env.BUILD_ID}"
+    echo "构建编号：${env.BUILD_NUMBER}"
+    echo "工作目录：${env.WORKSPACE}"
+    echo "Jenkins 服务地址：${env.JENKINS_URL}"
+    echo "测试环境：${params.TEST_ENV}"
+    echo "构建编号：${currentBuild.number}"
+    echo "构建结果：${currentBuild.currentResult}"
+    echo "构建持续时间：${currentBuild.duration} ms"
+    echo "构建完整显示名称：${currentBuild.fullDisplayName}"
+    echo "测试地址：${getTestUrl()}"
+}
+
+def getTestUrl() {
+    def testConfig = [
+        test: 'http://test.example.com',
+        staging: 'http://staging.example.com'
+    ]
+
+    return testConfig[params.TEST_ENV]
+}
+
+def installDependencies() {
+    // jenkins agent
+    echo '创建 Python 虚拟环境并安装依赖'
+    sh '''
+        python -m venv venv
+        venv/bin/python -m pip install \
+        --cache-dir "$JENKINS_HOME/build-cache/pytest-automation/pip" \
+        -r requirements.txt
+    '''
+
+    // // docker agent
+    // echo '安装依赖'
+    // sh '''
+    //     python -m pip install -r requirements.txt
+    // '''
+}
+
+def prepareAllureHistory() {
+    sh 'mkdir -p reports/junit reports/allure-results'
+
+    if (fileExists('reports/allure-report/history')) {
+        echo '发现历史报告数据，开始复制'
+
+        sh '''
+            mkdir -p reports/allure-results/history
+
+            cp -a reports/allure-report/history/. \
+                reports/allure-results/history/
+        '''
+    } else {
+        echo '未发现历史报告数据，跳过复制'
+    }
+}
+
+
+def checkoutCode() {
+    checkout([
+        $class: 'GitSCM',
+        branches: [[name: "*/${params.BRANCH_NAME}"]],
+        userRemoteConfigs: [[
+            url: env.GIT_URL
+        ]]
+    ])
+
+    echo "实际拉取分支：${env.GIT_BRANCH}"
+}
+
+def gitInfo(){
+    echo "Git 信息："
+    echo "BRANCH_NAME: ${env.BRANCH_NAME}"
+    echo "GIT_BRANCH: ${env.GIT_BRANCH}"
+    echo "GIT_COMMIT: ${env.GIT_COMMIT}"
+    echo "GIT_URL: ${env.GIT_URL}"
+}
+
+def buildTestCommand() {
+    def command = 'pytest -v --tb=no'
+
+    if (params.TEST_SCOPE == 'smoke') {
+        command += ' -m smoke'
+    }
+
+    command += ' --junitxml=reports/junit/junit.xml'
+    command += ' --alluredir=reports/allure-results'
+
+    return command
+}
+
+def runTests() {
+    def testCommand = buildTestCommand()
+
+    echo "执行测试命令：${testCommand}"
+
+    sh testCommand
+}
+
+def publishJUnitReport() {
+    echo '发布 JUnit 测试报告'
+
+    junit(
+        testResults: 'reports/junit/junit.xml',
+        allowEmptyResults: true
+    )
+}
+
+def publishAllureReport() {
+    echo '发布 Allure 测试报告'
+
+    allure([
+        results: [[path: 'reports/allure-results']]
+    ])
+}
+
+def archiveTestArtifacts() {
+    echo '归档测试结果'
+
+    archiveArtifacts(
+        artifacts: 'reports/allure-results/**,reports/junit/**',
+        allowEmptyArchive: true
+    )
+}
+
+
+
+
+
+// =============================
+// 2. Pipeline 主体
+// =============================
+
+
 
 pipeline {
     agent any
+    // agent {
+    //     docker {
+    //         image 'python:3.12-slim'
+    //         args '-u root:root --add-host=host.docker.internal:host-gateway'
+    //     }
+    // }
     environment {
         PROJECT_NAME = 'pytest_jenkins_learn'
         PYTHONUNBUFFERED = '1'
@@ -26,94 +179,56 @@ pipeline {
         )
         text(
             name: 'BRANCH_NAME',
-            defaultValue: 'trade_main',
+            defaultValue: 'main',
             description: '测试分支'
         )
     }
 
     stages {
-        stage('Clean') {
+        // stage('Check Jenkins Environment') {
+        //     steps {
+        //         sh 'id && whoami'
+        //         sh 'docker version'
+        //         sh 'docker ps'
+        //     }
+        // }
+        // stage('Check Container Environment') {
+        //     steps {
+        //         sh 'python --version'
+        //         sh 'pip --version'
+        //     }
+        // }
+        stage('Clean Workspace') {
             steps {
-                echo '清理旧工作空间'
-                deleteDir()
-                sh '''
-                    rm -rf reports/junit/* reports/allure-results/* 
-                '''
+                cleanWorkspace()
             }
         }
         stage('查看构建信息'){
             steps{  
-                echo "项目名称：${env.PROJECT_NAME}"
-                echo "Job 名称: ${env.JOB_NAME}"
-                echo "构建 ID: ${env.BUILD_ID}"
-                echo "构建编号：${env.BUILD_NUMBER}"
-                echo "工作目录：${env.WORKSPACE}"
-                echo "Jenkins 服务地址：${env.JENKINS_URL}"
-                echo "测试环境：${params.TEST_ENV}"
-                echo "构建编号：${currentBuild.number}"
-                echo "构建结果：${currentBuild.currentResult}"
-                echo "构建持续时间：${currentBuild.duration} ms"
-                echo "构建完整显示名称：${currentBuild.fullDisplayName}"
-
-                script {
-                    def testConfig = [
-                        test: 'http://test.example.com',
-                        staging: 'http://staging.example.com'
-                    ]
-                    def targetUrl = testConfig[params.TEST_ENV]
-                    echo "测试地址：${targetUrl}"
-                }
+                printBuildInfo()
             }  
         }
         stage('Checkout') {
             steps {
-                checkout([
-                    $class: 'GitSCM',
-                    branches: [[name: params.BRANCH_NAME]], // 也可以是具体的 tag 或 SHA
-                    userRemoteConfigs: [[
-                        url: env.GIT_URL,
-                    ]],
-                    extensions: [[$class: 'CleanBeforeCheckout']]  // 关键：拉取前清理
-                ])
-                script{
-                    echo env.GIT_BRANCH
-                }
+                checkoutCode()
+                gitInfo()
             }
         }
-        stage('Install安装依赖') {
+        stage('Install Dependencies') {
             steps {
-                sh '''
-                python -m venv venv/
-                chmod +x venv/bin/activate
-                . venv/bin/activate
-                python -m pip install -r requirements.txt
-                '''
+                installDependencies()
             }
         }
         stage('Prepare Allure History') {
             steps {
-                script {
-                    if (fileExists('reports/allure-report/history')) {
-                        sh '''
-                            mkdir -p reports/allure-results/history
-                            cp -r reports/allure-report/history/* \
-                                reports/allure-results/history/
-                        '''
-                    }
-                }
+                prepareAllureHistory()
             }
         }
-        stage('执行pytest测试') {
+        stage('Run Tests') {
             steps {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                     script {
-                        def testCommand = 'pytest -v --tb=no '
-                        if (params.TEST_SCOPE == 'smoke') {
-                            testCommand += ' -m smoke'
-                        }
-                        testCommand += ' --junitxml=reports/junit/junit.xml'
-                        testCommand += ' --alluredir=reports/allure-results'
-                        sh testCommand
+                        runTests()
                     }
                 }
             }
@@ -133,17 +248,14 @@ pipeline {
         }
         always {
             script {
-                echo 'Pipeline execuate finished.'
+                echo 'Pipeline execution finished.'
                 echo "最终构建状态：${currentBuild.currentResult}"
                 echo "构建耗时：${currentBuild.duration} ms"
 
-                junit 'reports/junit/junit.xml'
-                archiveArtifacts artifacts: 'reports/allure-results/**,reports/junit/**',
-                    allowEmptyArchive: true
+                publishJUnitReport()
+                publishAllureReport()
+                archiveTestArtifacts()
             }
-            allure(
-                results: [[path: 'reports/allure-results']]
-            )
         }
     }
 }
