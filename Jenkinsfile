@@ -147,6 +147,20 @@ def archiveTestArtifacts() {
 
 
 pipeline {
+    options {
+        buildDiscarder(
+            logRotator(
+                numToKeepStr: '20',
+                daysToKeepStr: '30',
+                artifactNumToKeepStr: '10',
+                artifactDaysToKeepStr: '15'
+            )   
+        )
+
+        timestamps()
+        disableConcurrentBuilds()
+    }
+
     agent any
     // agent {
     //     docker {
@@ -160,11 +174,6 @@ pipeline {
         PATH = "${WORKSPACE}/venv/bin:${env.PATH}"
         GIT_URL = 'https://github.com/Lawwaikit/pytest_jenkins_learn.git'
     }
-
-    options {
-        timestamps()
-        disableConcurrentBuilds()
-    }    
     
     parameters {
         choice(
