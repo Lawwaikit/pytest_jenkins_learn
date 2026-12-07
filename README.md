@@ -177,3 +177,4 @@ def test_temp_switch(make_user, sessions):
 2026年11月30日18:56:16 研究webhook2
 2026年12月2日01:25:09 研究worker kv 转发 
 2026年12月2日18:22:58 研究multibranch
+2026年12月7日17:20:38 测试webhook
