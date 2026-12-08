@@ -192,11 +192,11 @@ pipeline {
         //         sh 'pip --version'
         //     }
         // }
-        stage('Clean Workspace') {
-            steps {
-                cleanWorkspace()
-            }
-        }
+        // stage('Clean Workspace') {
+        //     steps {
+        //         cleanWorkspace()
+        //     }
+        // }
         stage('Prepare Allure History') {
             steps {
                 prepareAllureHistory()
