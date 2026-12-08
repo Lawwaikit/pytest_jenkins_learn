@@ -259,8 +259,8 @@ pipeline {
                     }
                 }
             }
-            
         }
+
         // stage('Run Tests') {
         //     steps {
         //         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
@@ -269,7 +269,7 @@ pipeline {
         //             }
         //         }
         //     }
-        }
+        // }
     }
     post {
         success {
