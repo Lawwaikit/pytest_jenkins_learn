@@ -21,7 +21,6 @@ def printBuildInfo(){
     echo "构建结果：${currentBuild.currentResult}"
     echo "构建持续时间：${currentBuild.duration} ms"
     echo "构建完整显示名称：${currentBuild.fullDisplayName}"
-    echo "测试地址：${getTestUrl()}"
 }
 
 
@@ -193,11 +192,11 @@ pipeline {
         //         sh 'pip --version'
         //     }
         // }
-        stage('Clean Workspace') {
-            steps {
-                cleanWorkspace()
-            }
-        }
+        // stage('Clean Workspace') {
+        //     steps {
+        //         cleanWorkspace()
+        //     }
+        // }
         stage('Prepare Allure History') {
             steps {
                 prepareAllureHistory()
@@ -259,8 +258,8 @@ pipeline {
                     }
                 }
             }
-            
         }
+
         // stage('Run Tests') {
         //     steps {
         //         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
@@ -269,7 +268,7 @@ pipeline {
         //             }
         //         }
         //     }
-        }
+        // }
     }
     post {
         success {
