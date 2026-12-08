@@ -17,7 +17,6 @@ def printBuildInfo(){
     echo "构建编号：${env.BUILD_NUMBER}"
     echo "工作目录：${env.WORKSPACE}"
     echo "Jenkins 服务地址：${env.JENKINS_URL}"
-    echo "测试环境：${params.TEST_ENV}"
     echo "构建编号：${currentBuild.number}"
     echo "构建结果：${currentBuild.currentResult}"
     echo "构建持续时间：${currentBuild.duration} ms"
@@ -25,14 +24,7 @@ def printBuildInfo(){
     echo "测试地址：${getTestUrl()}"
 }
 
-def getTestUrl() {
-    def testConfig = [
-        test: 'http://test.example.com',
-        staging: 'http://staging.example.com'
-    ]
 
-    return testConfig[params.TEST_ENV]
-}
 
 def installDependencies() {
     // jenkins agent
@@ -40,8 +32,8 @@ def installDependencies() {
     sh '''
         python -m venv venv
         venv/bin/python -m pip install \
-        --cache-dir "$JENKINS_HOME/build-cache/pytest-automation/pip" \
-        -r requirements.txt
+            --cache-dir "$JENKINS_HOME/build-cache/pytest-automation/pip" \
+            -r requirements.txt
     '''
 
     // // docker agent
@@ -70,6 +62,7 @@ def prepareAllureHistory() {
 
 
 def checkoutCode() {
+    gitInfo()
     checkout([
         $class: 'GitSCM',
         branches: [[name: "*/${params.BRANCH_NAME}"]],
@@ -83,27 +76,31 @@ def checkoutCode() {
 
 def gitInfo(){
     echo "Git 信息："
+    echo "GIT_URL: ${env.GIT_URL}"
     echo "BRANCH_NAME: ${env.BRANCH_NAME}"
     echo "GIT_BRANCH: ${env.GIT_BRANCH}"
     echo "GIT_COMMIT: ${env.GIT_COMMIT}"
-    echo "GIT_URL: ${env.GIT_URL}"
+    echo "PR ID: ${env.CHANGE_ID}"
+    echo "PR Target: ${env.CHANGE_TARGET}"
+    echo "PR Source: ${env.CHANGE_BRANCH}"
+    
 }
 
-def buildTestCommand() {
-    def command = 'pytest -v --tb=no'
+def buildTestCommand(mark) {
+    def command = 'pytest -v --tb=no '
 
-    if (params.TEST_SCOPE == 'smoke') {
-        command += ' -m smoke'
+    if (mark != "") {
+        command += " -m ${mark} "
     }
 
-    command += ' --junitxml=reports/junit/junit.xml'
-    command += ' --alluredir=reports/allure-results'
+    command += ' --junitxml=reports/junit/junit.xml '
+    command += ' --alluredir=reports/allure-results '
 
     return command
 }
 
-def runTests() {
-    def testCommand = buildTestCommand()
+def runTests(mark) {
+    def testCommand = buildTestCommand(mark)
 
     echo "执行测试命令：${testCommand}"
 
@@ -176,19 +173,9 @@ pipeline {
 
     parameters {
         choice(
-            name: 'TEST_ENV',
-            choices: ['test', 'staging'],
-            description: '选择测试环境'
-        )
-        choice(
             name: 'TEST_SCOPE',
             choices: ['all', 'smoke'],
             description: '选择测试范围'
-        )
-        text(
-            name: 'BRANCH_NAME',
-            defaultValue: 'main',
-            description: '测试分支'
         )
     }
 
@@ -211,40 +198,77 @@ pipeline {
                 cleanWorkspace()
             }
         }
-        stage('查看构建信息'){
-            steps{  
-                printBuildInfo()
-            }  
-        }
-        stage('Checkout') {
-            steps {
-                checkoutCode()
-                gitInfo()
-            }
-        }
-        stage('Install Dependencies') {
-            steps {
-                installDependencies()
-            }
-        }
         stage('Prepare Allure History') {
             steps {
                 prepareAllureHistory()
             }
         }
-        stage('Run Tests') {
+
+        stage('查看构建信息'){
+            steps{  
+                printBuildInfo()
+            }  
+        }
+        // stage('Checkout') {
+        //     steps {
+        //         checkoutCode()
+        //     }
+        // }
+        stage('Install Dependencies') {
+            steps {
+                installDependencies()
+            }
+        }
+
+        stage('Main Full Test') {
+            when {
+                branch 'multi/main'
+            }
             steps {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                     script {
-                        runTests()
+                        runTests('')
                     }
                 }
             }
         }
-        stage('后续stage') {
-            steps {
-                echo "后续步骤"
+
+        stage('Develop Regression Test') {
+            when {
+                branch 'multi/develop'
             }
+            steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    script {
+                        runTests('regression')
+                    }
+                }
+            }
+        }
+
+        stage('Feature Smoke Test') {
+            when {
+                expression {
+                    return env.BRANCH_NAME?.startsWith('multi/feature/')
+                }
+            }
+            steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    script {
+                        runTests('smoke')
+                    }
+                }
+            }
+            
+        }
+        // stage('Run Tests') {
+        //     steps {
+        //         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+        //             script {
+        //                 runTests()
+        //             }
+        //         }
+        //     }
         }
     }
     post {
