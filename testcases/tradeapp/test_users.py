@@ -19,8 +19,8 @@ class TestUserManagement:
     @allure.feature("用户注册")
     @allure.story("新用户注册")
     @allure.title("新用户注册")
-    @pytest.mark("smoke")
-    @pytest.mark("regression")
+    @pytest.mark.smoke
+    @pytest.mark.regression
     def test_register_success(self, anonymous_client):
         """新用户注册。"""
         username = new_username("reg")
@@ -43,7 +43,7 @@ class TestUserManagement:
     @allure.feature("用户注册")
     @allure.story("重复用户名注册")
     @allure.title("重复用户名注册被拒绝")
-    @pytest.mark("regression")
+    @pytest.mark.regression
     def test_register_duplicate_rejected(self, active_user, anonymous_client):
         """重复用户名注册被拒绝。"""
         response = AuthAPI(client=anonymous_client).register(
@@ -58,8 +58,8 @@ class TestUserManagement:
     @allure.feature("用户登录")
     @allure.story("登录成功")
     @allure.title("登录成功并返回 token")
-    @pytest.mark("smoke")
-    @pytest.mark("regression")
+    @pytest.mark.smoke
+    @pytest.mark.regression
     def test_login_success(self, active_user, anonymous_client):
         """登录成功并返回 token。"""
         response = AuthAPI(client=anonymous_client).login(
@@ -78,8 +78,8 @@ class TestUserManagement:
     @allure.feature("用户登录")
     @allure.story("登录失败")
     @allure.title("错误密码登录被拒绝")
-    @pytest.mark("smoke")
-    @pytest.mark("regression")
+    @pytest.mark.smoke
+    @pytest.mark.regression
     def test_login_wrong_password(self, active_user, anonymous_client):
         """错误密码登录被拒绝。"""
         response = AuthAPI(client=anonymous_client).login(
@@ -103,8 +103,8 @@ class TestUserManagement:
     @allure.feature("用户访问")
     @allure.story("查看个人信息")
     @allure.title("查看个人信息")
-    @pytest.mark("smoke")
-    @pytest.mark("regression")
+    @pytest.mark.smoke
+    @pytest.mark.regression
     def test_get_profile(self, active_user):
         """查看个人信息。"""
         response = UserAPI().get_me()
@@ -115,8 +115,8 @@ class TestUserManagement:
     @allure.feature("用户访问")
     @allure.story("修改个人信息")
     @allure.title("修改个人信息")
-    @pytest.mark("smoke")
-    @pytest.mark("regression")
+    @pytest.mark.smoke
+    @pytest.mark.regression
     def test_update_profile(self):
         """修改个人信息。"""
         response = UserAPI().patch_me(
@@ -130,7 +130,7 @@ class TestUserManagement:
     @allure.feature("用户访问")
     @allure.story("退出登录")
     @allure.title("退出登录_revokes_token")
-    @pytest.mark("regression")
+    @pytest.mark.regression
     def test_logout_revokes_token(self):
         """退出登录使 token 立即失效。"""
         response = AuthAPI().logout()
@@ -142,8 +142,8 @@ class TestUserManagement:
     @allure.feature("用户访问")
     @allure.story("注销账户")
     @allure.title("注销账户成功")
-    @pytest.mark("smoke")
-    @pytest.mark("regression")
+    @pytest.mark.smoke
+    @pytest.mark.regression
     def test_deactivate_success(self):
         """注销账户成功（余额为 0 且无持仓）。"""
         response = UserAPI().delete_me()
