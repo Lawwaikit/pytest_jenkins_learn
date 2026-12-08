@@ -21,6 +21,8 @@ def printBuildInfo(){
     echo "构建结果：${currentBuild.currentResult}"
     echo "构建持续时间：${currentBuild.duration} ms"
     echo "构建完整显示名称：${currentBuild.fullDisplayName}"
+
+    gitInfo()
 }
 
 
@@ -250,6 +252,19 @@ pipeline {
                 expression {
                     return env.BRANCH_NAME?.startsWith('multi/feature/')
                 }
+            }
+            steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    script {
+                        runTests('smoke')
+                    }
+                }
+            }
+        }
+
+        stage('PR Validation') {
+            when {
+                changeRequest()
             }
             steps {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
