@@ -49,8 +49,9 @@ class TestTrading:
 
     @allure.feature("行情查询")
     @allure.story("查询模拟行情")
-
     @allure.title("查询模拟行情")
+    @pytest.mark("smoke")
+    @pytest.mark("regression")
     def test_list_instruments(self):
         """查看模拟行情。"""
         response = TradeAPI().list_instruments()
@@ -62,8 +63,9 @@ class TestTrading:
 
     @allure.feature("交易执行")
     @allure.story("买入扣减现金并新建持仓")
-
     @allure.title("买入扣减现金并新建持仓")
+    @pytest.mark("smoke")
+    @pytest.mark("regression")
     def test_buy_deducts_cash_and_opens_position(self, trader, prices):
         """买入扣减现金并新建持仓。"""
         price = prices["600519"]
@@ -85,7 +87,6 @@ class TestTrading:
 
     @allure.feature("交易执行")
     @allure.story("余额不足时买入被拒绝")
-
     @allure.title("余额不足时买入被拒绝")
     def test_buy_insufficient_balance_rejected(self, trader, prices):
         """余额不足时买入被拒绝。"""
@@ -99,7 +100,6 @@ class TestTrading:
 
     @allure.feature("交易执行")
     @allure.story("相同幂等键的买入只成交一次")
-
     @allure.title("相同幂等键的买入只成交一次")
     def test_buy_with_same_idempotency_key_only_once(self, trader, prices):
         """相同幂等键的买入只成交一次。"""
@@ -117,8 +117,8 @@ class TestTrading:
 
     @allure.feature("交易执行")
     @allure.story("卖出回款并减少持仓，全部卖出后删除持仓记录")
-
     @allure.title("卖出回款并减少持仓，全部卖出后删除持仓记录")
+    @pytest.mark("smoke")
     def test_sell_returns_cash_and_reduces_position(self, trader, prices):
         """卖出回款并减少持仓，全部卖出后删除持仓记录。"""
         price = prices["000001"]
@@ -139,7 +139,6 @@ class TestTrading:
 
     @allure.feature("交易执行")
     @allure.story("持仓不足时卖出被拒绝")
-
     @allure.title("持仓不足时卖出被拒绝")
     def test_sell_insufficient_position_rejected(self, trader):
         """持仓不足时卖出被拒绝。"""
@@ -150,8 +149,9 @@ class TestTrading:
 
     @allure.feature("交易执行")
     @allure.story("成交历史分页查询")
-
     @allure.title("成交历史分页查询")
+    @pytest.mark("smoke")
+    @pytest.mark("regression")
     def test_trade_history_pagination(self, trader):
         """成交历史分页查询。"""
         api = TradeAPI()
@@ -167,8 +167,8 @@ class TestTrading:
 
     @allure.feature("交易执行")
     @allure.story("注销时持仓未平仓被拒绝")
-
     @allure.title("注销时持仓未平仓被拒绝")
+    @pytest.mark("regression")
     def test_deactivate_rejected_when_position_open(self, trader, prices):
         """持仓未平仓时注销被拒绝。"""
         price = prices["000001"]

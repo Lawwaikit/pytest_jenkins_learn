@@ -24,6 +24,8 @@ class TestWallet:
     @allure.feature("用户注册")
     @allure.story("注册后钱包余额为 0")
     @allure.title("注册后钱包余额为 0")
+    @pytest.mark("smoke")
+    @pytest.mark("regression")
     def test_register_initializes_zero_balance(self):
         """注册后钱包余额为 0。"""
         balance = _balance()
@@ -35,6 +37,8 @@ class TestWallet:
     @allure.feature("钱包充值")
     @allure.story("充值更新余额")
     @allure.title("充值更新余额并写入流水")
+    @pytest.mark("smoke")
+    @pytest.mark("regression")
     def test_deposit_updates_balance_and_writes_transaction(self):
         """充值更新余额并写入流水。"""
         print("代码变更一下")
@@ -69,6 +73,8 @@ class TestWallet:
     @allure.feature("钱包提现")
     @allure.story("提现更新余额")
     @allure.title("提现更新余额")
+    @pytest.mark("smoke")
+    @pytest.mark("regression")
     def test_withdraw_updates_balance(self):
         """提现更新余额。"""
         deposit = WalletAPI().deposit(body={"amount_cents": 10000})
@@ -83,6 +89,8 @@ class TestWallet:
     @allure.feature("钱包提现")
     @allure.story("余额不足")
     @allure.title("余额不足提现被拒绝")
+    @pytest.mark("smoke")
+    @pytest.mark("regression")
     def test_withdraw_insufficient_balance_rejected(self):
         """余额不足提现被拒绝。"""
         response = WalletAPI().withdraw(body={"amount_cents": 1})
@@ -93,6 +101,7 @@ class TestWallet:
     @allure.feature("钱包管理")
     @allure.story("流水分页查询")
     @allure.title("流水分页查询")
+    @pytest.mark("smoke")
     def test_transaction_pagination(self):
         """流水分页查询。"""
         api = WalletAPI()
@@ -109,6 +118,7 @@ class TestWallet:
     @allure.feature("钱包管理")
     @allure.story("注销账户")
     @allure.title("钱包余额非零时注销被拒绝")
+    @pytest.mark("regression")
     def test_deactivate_rejected_when_balance_nonzero(self):
         """钱包余额非零时注销被拒绝。"""
         deposit = WalletAPI().deposit(body={"amount_cents": 100})
@@ -120,6 +130,8 @@ class TestWallet:
     @allure.feature("钱包管理")
     @allure.story("注销账户")
     @allure.title("钱包余额为 0 时注销成功")
+    @pytest.mark("smoke")
+    @pytest.mark("regression")
     def test_deactivate_succeeds_when_balance_zero(self):
         """钱包余额为 0 时注销成功。"""
         response = UserAPI().delete_me()
