@@ -11,16 +11,18 @@ def cleanWorkspace() {
 }
 
 def printBuildInfo(){
-    echo "项目名称：${env.PROJECT_NAME}"
-    echo "Job 名称: ${env.JOB_NAME}"
-    echo "构建 ID: ${env.BUILD_ID}"
-    echo "构建编号：${env.BUILD_NUMBER}"
-    echo "工作目录：${env.WORKSPACE}"
-    echo "Jenkins 服务地址：${env.JENKINS_URL}"
-    echo "构建编号：${currentBuild.number}"
-    echo "构建结果：${currentBuild.currentResult}"
-    echo "构建持续时间：${currentBuild.duration} ms"
-    echo "构建完整显示名称：${currentBuild.fullDisplayName}"
+    echo """项目名称：${env.PROJECT_NAME}
+Job 名称: ${env.JOB_NAME}
+构建 ID: ${env.BUILD_ID}
+构建编号：${env.BUILD_NUMBER}
+工作目录：${env.WORKSPACE}
+Jenkins 服务地址：${env.JENKINS_URL}
+
+构建编号：${currentBuild.number}
+构建结果：${currentBuild.currentResult}
+构建持续时间：${currentBuild.duration} ms
+构建完整显示名称：${currentBuild.fullDisplayName}
+"""
 
     gitInfo()
 }
@@ -76,15 +78,15 @@ def checkoutCode() {
 }
 
 def gitInfo(){
-    echo "Git 信息："
-    echo "GIT_URL: ${env.GIT_URL}"
-    echo "BRANCH_NAME: ${env.BRANCH_NAME}"
-    echo "GIT_BRANCH: ${env.GIT_BRANCH}"
-    echo "GIT_COMMIT: ${env.GIT_COMMIT}"
-    echo "PR ID: ${env.CHANGE_ID}"
-    echo "PR Target: ${env.CHANGE_TARGET}"
-    echo "PR Source: ${env.CHANGE_BRANCH}"
-    
+    echo """Git 信息：
+GIT_URL: ${env.GIT_URL}
+BRANCH_NAME: ${env.BRANCH_NAME}
+GIT_BRANCH: ${env.GIT_BRANCH}
+GIT_COMMIT: ${env.GIT_COMMIT}
+PR ID: ${env.CHANGE_ID}
+PR Target: ${env.CHANGE_TARGET}
+PR Source: ${env.CHANGE_BRANCH}
+"""
 }
 
 def buildTestCommand(mark) {
@@ -102,9 +104,6 @@ def buildTestCommand(mark) {
 
 def runTests(mark) {
     def testCommand = buildTestCommand(mark)
-
-    echo "执行测试命令：${testCommand}"
-
     sh testCommand
 }
 
@@ -154,7 +153,7 @@ pipeline {
                 artifactDaysToKeepStr: '15'
             )   
         )
-
+        skipDefaultCheckout(true)
         timestamps()
         disableConcurrentBuilds()
     }
@@ -194,27 +193,28 @@ pipeline {
         //         sh 'pip --version'
         //     }
         // }
-        // stage('Clean Workspace') {
-        //     steps {
-        //         cleanWorkspace()
-        //     }
-        // }
+        stage('Clean Workspace') {
+            steps {
+                cleanWorkspace()
+            }
+        }
         stage('Prepare Allure History') {
             steps {
                 prepareAllureHistory()
             }
         }
 
-        stage('查看构建信息'){
+        stage('Print Build Info'){
             steps{  
                 printBuildInfo()
             }  
         }
-        // stage('Checkout') {
-        //     steps {
-        //         checkoutCode()
-        //     }
-        // }
+        stage('Checkout') {
+            steps {
+                // checkoutCode()
+                checkout scm
+            }
+        }
         stage('Install Dependencies') {
             steps {
                 installDependencies()
@@ -294,16 +294,11 @@ pipeline {
         }
         always {
             script {
-                echo "初始构建状态：${currentBuild.currentResult}"
-
+                echo "最终构建状态：${currentBuild.currentResult}"
+                echo "构建耗时：${currentBuild.duration} ms"
                 publishJUnitReport()
-                echo "JUnit 发布后：${currentBuild.currentResult}"
-
                 publishAllureReport()
-                echo "Allure 发布后：${currentBuild.currentResult}"
-
                 archiveTestArtifacts()
-                echo "归档后：${currentBuild.currentResult}"
             }
         }
     }
