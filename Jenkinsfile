@@ -294,14 +294,18 @@ pipeline {
         }
         always {
             script {
-                echo 'Pipeline execution finished.'
-                echo "最终构建状态：${currentBuild.currentResult}"
-                echo "构建耗时：${currentBuild.duration} ms"
+                echo "初始构建状态：${currentBuild.currentResult}"
 
                 publishJUnitReport()
+                echo "JUnit 发布后：${currentBuild.currentResult}"
+
                 publishAllureReport()
+                echo "Allure 发布后：${currentBuild.currentResult}"
+
                 archiveTestArtifacts()
+                echo "归档后：${currentBuild.currentResult}"
             }
         }
     }
 }
+    
