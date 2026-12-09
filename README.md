@@ -180,3 +180,4 @@ def test_temp_switch(make_user, sessions):
 2026年12月7日17:20:38 测试webhook
 2026年12月8日17:59:58 研究PR是否触发
 2026年12月9日15:06:42 研究PR是否触发
+2026年12月9日15:46:49 Jenkins上配置了Filter by name (with wildcards)，过滤 multi/*，导致PR扫描不到了
